@@ -7,7 +7,7 @@
     <style>
         body { font-family: 'Segoe UI', Arial, sans-serif; margin: 20px; background: #f8f9fa; }
         h1 { text-align: center; text-transform: uppercase; font-size: 22px; }
-        .statusz { text-align: center; color: #666; font-size: 13px; margin-bottom: 15px; }
+        .statusz { text-align: center; color: #27ae60; font-weight: bold; font-size: 13px; margin-bottom: 15px; }
         table { width: 100%; border-collapse: collapse; background: white; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
         th, td { border: 1px solid #999; padding: 8px; text-align: center; }
         th { background: #e6e6e6; font-weight: bold; }
@@ -20,7 +20,7 @@
 
     <div id="aktiv-felulet">
         <h1 id="verseny-cim">Betöltés...</h1>
-        <div class="statusz" id="frissites-ido">Kapcsolódás a versenyhez...</div>
+        <div class="statusz" id="frissites-ido">Élő kapcsolat...</div>
         <div id="tabla-helye"></div>
     </div>
 
@@ -29,52 +29,52 @@
     </div>
 
     <script>
-        async function adatokBetoltese() {
-            try {
-                const apiUrl = 'https://api.' + 'github.com' + '/repos/Dani-otthon-fiok/karate-verseny/contents/adatok.json?t=' + new Date().getTime();
-                const valasz = await fetch(apiUrl, {
-                    headers: { 'Accept': 'application/vnd.github.v3.raw' },
-                    cache: 'no-store'
-                });
-
-
-                if (!valasz.ok) {
-                    document.getElementById('verseny-cim').innerText = "Várakozás a szervező program elindítására...";
-                    return;
-                }
-                const adat = await valasz.json();
-
-                if (!adat.VersenyAktiv) {
-                    document.getElementById('aktiv-felulet').style.display = 'none';
-                    document.getElementById('lezart-doboz').style.display = 'block';
-                    document.getElementById('lezaro-szoveg').innerText = adat.LezaroUzenet;
-                    return;
-                }
-
-                document.getElementById('aktiv-felulet').style.display = 'block';
-                document.getElementById('lezart-doboz').style.display = 'none';
-                document.getElementById('verseny-cim').innerText = adat.VersenyCim;
-                document.getElementById('frissites-ido').innerText = "Élő adás • Utolsó frissítés: " + adat.UtolsoFrissites;
-
-                let html = '<table><tr><th class="ido-oszlop">Idő</th>';
-                adat.Tatamik.forEach(t => { html += `<th>${t}</th>`; });
-                html += '</tr>';
-
-                adat.Idopontok.forEach(ido => {
-                    html += `<tr><td class="ido-oszlop">${ido}</td>`;
-                    adat.Tatamik.forEach(() => { html += `<td></td>`; });
-                    html += '</tr>';
-                });
-                html += '</table>';
-
-                document.getElementById('tabla-helye').innerHTML = html;
-            } catch (hiba) {
-                console.log("Hiba:", hiba);
+        function feluletFrissitese(adat) {
+            if (!adat) {
+                document.getElementById('verseny-cim').innerText = "Várakozás a szervező program elindítására...";
+                return;
             }
+
+            if (!adat.VersenyAktiv) {
+                document.getElementById('aktiv-felulet').style.display = 'none';
+                document.getElementById('lezart-doboz').style.display = 'block';
+                document.getElementById('lezaro-szoveg').innerText = adat.LezaroUzenet;
+                return;
+            }
+
+            document.getElementById('aktiv-felulet').style.display = 'block';
+            document.getElementById('lezart-doboz').style.display = 'none';
+            document.getElementById('verseny-cim').innerText = adat.VersenyCim;
+            document.getElementById('frissites-ido').innerText = "● ÉLŐ ADÁS • Utolsó módosítás: " + adat.UtolsoFrissites;
+
+            let html = '<table><tr><th class="ido-oszlop">Idő</th>';
+            (adat.Tatamik || []).forEach(t => { html += `<th>${t}</th>`; });
+            html += '</tr>';
+
+            (adat.Idopontok || []).forEach(ido => {
+                html += `<tr><td class="ido-oszlop">${ido}</td>`;
+                (adat.Tatamik || []).forEach(() => { html += `<td></td>`; });
+                html += '</tr>';
+            });
+            html += '</table>';
+
+            document.getElementById('tabla-helye').innerHTML = html;
         }
 
-        adatokBetoltese();
-        setInterval(adatokBetoltese, 10000);
+        // VALÓS IDEJŰ (0,2 mp-es) PUSH KAPCSOLAT A FIREBASE-ZEL
+        const fbUrl = 'https://karate-verseny-default-rtdb.' + 'europe-west1.firebasedatabase.app/verseny.json';
+        const esemenyForras = new EventSource(fbUrl);
+
+        esemenyForras.addEventListener('put', function(e) {
+            const csomag = JSON.parse(e.data);
+            feluletFrissitese(csomag.data);
+        });
+
+        esemenyForras.addEventListener('patch', async function() {
+            const valasz = await fetch(fbUrl);
+            const adat = await valasz.json();
+            feluletFrissitese(adat);
+        });
     </script>
 </body>
 </html>
