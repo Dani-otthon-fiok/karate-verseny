@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Karate Verseny - Élő közvetítés</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 20px; background: #f8f9fa; }
+        h1 { text-align: center; text-transform: uppercase; font-size: 22px; }
+        .statusz { text-align: center; color: #666; font-size: 13px; margin-bottom: 15px; }
+        table { width: 100%; border-collapse: collapse; background: white; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        th, td { border: 1px solid #999; padding: 8px; text-align: center; }
+        th { background: #e6e6e6; font-weight: bold; }
+        .ido-oszlop { width: 80px; background: #f2f2f2; font-weight: bold; }
+        #lezart-doboz { display: none; text-align: center; margin-top: 80px; padding: 40px; background: white; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        #lezart-doboz h2 { color: #c0392b; font-size: 28px; }
+    </style>
+</head>
+<body>
+
+    <div id="aktiv-felulet">
+        <h1 id="verseny-cim">Betöltés...</h1>
+        <div class="statusz" id="frissites-ido">Kapcsolódás a versenyhez...</div>
+        <div id="tabla-helye"></div>
+    </div>
+
+    <div id="lezart-doboz">
+        <h2 id="lezaro-szoveg">A verseny véget ért!</h2>
+    </div>
+
+    <script>
+        async function adatokBetoltese() {
+            try {
+                const valasz = await fetch('adatok.json?t=' + new Date().getTime());
+                if (!valasz.ok) {
+                    document.getElementById('verseny-cim').innerText = "Várakozás a szervező program elindítására...";
+                    return;
+                }
+                const adat = await valasz.json();
+
+                if (!adat.VersenyAktiv) {
+                    document.getElementById('aktiv-felulet').style.display = 'none';
+                    document.getElementById('lezart-doboz').style.display = 'block';
+                    document.getElementById('lezaro-szoveg').innerText = adat.LezaroUzenet;
+                    return;
+                }
+
+                document.getElementById('aktiv-felulet').style.display = 'block';
+                document.getElementById('lezart-doboz').style.display = 'none';
+                document.getElementById('verseny-cim').innerText = adat.VersenyCim;
+                document.getElementById('frissites-ido').innerText = "Élő adás • Utolsó frissítés: " + adat.UtolsoFrissites;
+
+                let html = '<table><tr><th class="ido-oszlop">Idő</th>';
+                adat.Tatamik.forEach(t => { html += `<th>${t}</th>`; });
+                html += '</tr>';
+
+                adat.Idopontok.forEach(ido => {
+                    html += `<tr><td class="ido-oszlop">${ido}</td>`;
+                    adat.Tatamik.forEach(() => { html += `<td></td>`; });
+                    html += '</tr>';
+                });
+                html += '</table>';
+
+                document.getElementById('tabla-helye').innerHTML = html;
+            } catch (hiba) {
+                console.log("Hiba:", hiba);
+            }
+        }
+
+        adatokBetoltese();
+        setInterval(adatokBetoltese, 10000);
+    </script>
+</body>
+</html>
