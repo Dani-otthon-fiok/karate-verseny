@@ -31,7 +31,9 @@
     <script>
         async function adatokBetoltese() {
             try {
-                const valasz = await fetch('adatok.json?t=' + new Date().getTime());
+                const url = 'https://raw.' + 'githubusercontent.com' + '/Dani-otthon-fiok/karate-verseny/main/adatok.json?t=' + new Date().getTime();
+                const valasz = await fetch(url);
+
                 if (!valasz.ok) {
                     document.getElementById('verseny-cim').innerText = "Várakozás a szervező program elindítására...";
                     return;
